@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的待办清单</title>
+    <style>
+        /* 基础重置 */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e0f0ff 0%, #f0e0ff 100%); 
+            color: #333;
+            display: flex;
+            justify-content: center;
+            padding: 2rem 1rem;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: #ffffff;
+            width: 100%;
+            max-width: 550px; /* 稍微加宽一点以容纳更多按钮 */
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(100, 100, 150, 0.1);
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            height: fit-content;
+        }
+
+        h1 {
+            text-align: center;
+            color: #5c4d82;
+            font-size: 1.8rem;
+            letter-spacing: 1px;
+        }
+
+        .header-panel {
+            display: flex;
+            gap: 0.8rem;
+            align-items: stretch;
+            flex-wrap: wrap; /* 允许在小屏幕上换行 */
+        }
+
+        .stats {
+            flex: 1;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            background: #f8fbff;
+            padding: 0.8rem;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            color: #555;
+            border: 1px solid #e1eeff;
+            min-width: 180px;
+        }
+        .stats span {
+            font-weight: bold;
+            color: #8b78eb;
+            font-size: 1.1rem;
+            margin-left: 5px;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid #e1e8ed;
+            border-radius: 12px;
+            padding: 0 0.8rem;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+        .btn-outline:hover { background-color: #f8f9fa; }
+        
+        .clear-completed:hover { color: #8b78eb; border-color: #8b78eb; background-color: #f6f4ff;}
+        .clear-all { color: #ff6b6b; }
+        .clear-all:hover { color: #fa5252; border-color: #ff6b6b; background-color: #fff5f5; }
+
+        .input-group {
+            display: flex;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+        .input-group input[type="text"] {
+            flex: 2;
+            min-width: 150px;
+            padding: 0.8rem 1.2rem;
+            border: 2px solid #e1eeff;
+            border-radius: 10px;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        .input-group input[type="text"]:focus {
+            border-color: #8b78eb;
+            box-shadow: 0 0 0 3px rgba(139, 120, 235, 0.15);
+        }
+        
+        /* 优先级选择下拉框 */
+        .priority-select {
+            padding: 0 0.8rem;
+            border: 2px solid #e1eeff;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            outline: none;
+            cursor: pointer;
+            background-color: white;
+            color: #555;
+            transition: border-color 0.3s;
+        }
+        .priority-select:focus { border-color: #8b78eb; }
+
+        .input-group button {
+            padding: 0.8rem 1.2rem;
+            background-color: #8b78eb;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+            white-space: nowrap;
+        }
+        .input-group button:hover { background-color: #7260d4; }
+        .input-group button:active { transform: scale(0.96); }
+
+        ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+        li {
+            display: flex;
+            align-items: center;
+            padding: 1rem 1.2rem;
+            background: #ffffff;
+            border: 1px solid #e1e8ed;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+            gap: 0.5rem;
+        }
+        li:hover {
+            box-shadow: 0 5px 15px rgba(139, 120, 235, 0.08);
+            transform: translateY(-2px);
+            border-color: #d8cffd;
+        }
+        li.completed {
+            background: #f8f9fa;
+            border-color: #f1f3f5;
+            opacity: 0.7;
+        }
+        li.completed .task-text {
+            text-decoration: line-through;
+            color: #a0aab5;
+        }
+
+        .checkbox {
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border: 2px solid #8b78eb;
+            border-radius: 6px;
+            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+        }
+        .checkbox:hover { background-color: #f6f4ff; }
+        .checkbox:checked { background-color: #8b78eb; border-color: #8b78eb; }
+        .checkbox:checked::after {
+            content: '✓';
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        /* 优先级徽章 */
+        .priority-badge {
+            font-size: 0.75rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+            font-weight: bold;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .p-high { background-color: #ffe3e3; color: #fa5252; }
+        .p-medium { background-color: #fff3bf; color: #e67700; }
+        .p-low { background-color: #d3f9d8; color: #2b8a3e; }
+
+        .task-text {
+            flex: 1;
+            font-size: 1.05rem;
+            word-break: break-all;
+            transition: color 0.3s;
+            margin: 0 0.5rem;
+        }
+
+        /* 操作按钮区域 */
+        .actions {
+            display: flex;
+            gap: 0.3rem;
+            flex-shrink: 0;
+        }
+        .action-btn {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 0.3rem;
+            opacity: 0.5;
+            transition: all 0.2s;
+            border-radius: 6px;
+        }
+        .edit-btn:hover { opacity: 1; color: #15aabf; background-color: #e3fafc; transform: scale(1.1); }
+        .delete-btn:hover { opacity: 1; color: #fa5252; background-color: #fff5f5; transform: scale(1.1); }
+
+        /* 空白状态提示 */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: #a0aab5;
+            font-size: 1.1rem;
+            background: transparent;
+            border: 2px dashed #e1e8ed;
+            border-radius: 12px;
+            box-shadow: none;
+        }
+        .empty-state:hover { transform: none; box-shadow: none; border-color: #e1e8ed; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>✨ 我的待办清单 📝</h1>
+    
+    <div class="header-panel">
+        <div class="stats">
+            <div>未完成: <span id="pending-count">0</span></div>
+            <div>已完成: <span id="completed-count">0</span></div>
+        </div>
+        <button id="clear-completed-btn" class="btn-outline clear-completed" title="仅删除已打钩的任务">清理已完成</button>
+        <button id="clear-all-btn" class="btn-outline clear-all" title="删除全部任务">清空全部</button>
+    </div>
+
+    <div class="input-group">
+        <input type="text" id="task-input" placeholder="今天要做什么？" autocomplete="off">
+        <select id="priority-select" class="priority-select">
+            <option value="high">🔴 高</option>
+            <option value="medium" selected>🟡 中</option>
+            <option value="low">🟢 低</option>
+        </select>
+        <button id="add-btn">➕ 添加任务</button>
+    </div>
+
+    <ul id="task-list">
+        </ul>
+</div>
+
+<script>
+    const taskInput = document.getElementById('task-input');
+    const prioritySelect = document.getElementById('priority-select');
+    const addBtn = document.getElementById('add-btn');
+    const clearCompletedBtn = document.getElementById('clear-completed-btn');
+    const clearAllBtn = document.getElementById('clear-all-btn');
+    const taskList = document.getElementById('task-list');
+    const pendingCountEl = document.getElementById('pending-count');
+    const completedCountEl = document.getElementById('completed-count');
+
+    let tasks = JSON.parse(localStorage.getItem('my-todo-tasks')) || [];
+
+    renderTasks();
+
+    // 绑定事件
+    addBtn.addEventListener('click', addTask);
+    clearCompletedBtn.addEventListener('click', clearCompletedTasks);
+    clearAllBtn.addEventListener('click', clearAllTasks); // 绑定全部清空事件
+    
+    taskInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') addTask();
+    });
+
+    // 添加任务（包含优先级）
+    function addTask() {
+        const text = taskInput.value.trim();
+        if (text === '') return;
+
+        const newTask = {
+            id: Date.now(),
+            text: text,
+            priority: prioritySelect.value, // 获取当前选中的优先级
+            completed: false
+        };
+
+        tasks.unshift(newTask);
+        taskInput.value = '';
+        // 可以选择添加完后恢复默认优先级为"中"
+        prioritySelect.value = 'medium'; 
+        saveAndRender();
+    }
+
+    function toggleTask(id) {
+        tasks = tasks.map(task => {
+            if (task.id === id) return { ...task, completed: !task.completed };
+            return task;
+        });
+        saveAndRender();
+    }
+
+    function deleteTask(id) {
+        tasks = tasks.filter(task => task.id !== id);
+        saveAndRender();
+    }
+
+    // 编辑任务
+    function editTask(id) {
+        const task = tasks.find(t => t.id === id);
+        if (!task) return;
+        
+        // 弹出浏览器的输入框让用户修改文字
+        const newText = prompt("修改任务内容：", task.text);
+        
+        // 如果用户点击了确定，且输入内容不为空，则更新任务
+        if (newText !== null && newText.trim() !== '') {
+            task.text = newText.trim();
+            saveAndRender();
+        }
+    }
+
+    function clearCompletedTasks() {
+        tasks = tasks.filter(task => task.completed === false);
+        saveAndRender();
+    }
+
+    // 清空全部任务（带有确认提示）
+    function clearAllTasks() {
+        if (tasks.length === 0) return; // 如果已经是空的就什么都不做
+        
+        const confirmDelete = confirm("⚠️ 确定要清空列表里的所有任务吗？此操作无法恢复！");
+        if (confirmDelete) {
+            tasks = [];
+            saveAndRender();
+        }
+    }
+
+    function saveAndRender() {
+        localStorage.setItem('my-todo-tasks', JSON.stringify(tasks));
+        renderTasks();
+    }
+
+    function renderTasks() {
+        taskList.innerHTML = '';
+        let pendingCount = 0;
+        let completedCount = 0;
+
+        // 如果列表为空，显示友好提示
+        if (tasks.length === 0) {
+            taskList.innerHTML = '<li class="empty-state">🍃 空空如也，快去给自己安排些任务吧！</li>';
+            pendingCountEl.textContent = 0;
+            completedCountEl.textContent = 0;
+            return;
+        }
+
+        tasks.forEach(task => {
+            if (task.completed) completedCount++;
+            else pendingCount++;
+
+            const li = document.createElement('li');
+            if (task.completed) li.classList.add('completed');
+
+            // 1. 复选框
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.className = 'checkbox';
+            checkbox.checked = task.completed;
+            checkbox.addEventListener('change', () => toggleTask(task.id));
+
+            // 2. 优先级徽章
+            const priorityBadge = document.createElement('span');
+            priorityBadge.className = `priority-badge p-${task.priority || 'medium'}`;
+            // 根据数据设置显示的文字
+            if (task.priority === 'high') priorityBadge.textContent = '高';
+            else if (task.priority === 'low') priorityBadge.textContent = '低';
+            else priorityBadge.textContent = '中';
+
+            // 3. 任务文字
+            const span = document.createElement('span');
+            span.className = 'task-text';
+            span.textContent = task.text;
+
+            // 4. 操作按钮组 (包含编辑和删除)
+            const actionsDiv = document.createElement('div');
+            actionsDiv.className = 'actions';
+
+            // 编辑按钮
+            const editBtn = document.createElement('button');
+            editBtn.className = 'action-btn edit-btn';
+            editBtn.innerHTML = '✏️'; 
+            editBtn.title = "编辑";
+            editBtn.addEventListener('click', () => editTask(task.id));
+
+            // 删除按钮
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'action-btn delete-btn';
+            deleteBtn.innerHTML = '🗑️'; 
+            deleteBtn.title = "删除";
+            deleteBtn.addEventListener('click', () => deleteTask(task.id));
+
+            // 将按钮装入操作组
+            actionsDiv.appendChild(editBtn);
+            actionsDiv.appendChild(deleteBtn);
+
+            // 组装所有元素
+            li.appendChild(checkbox);
+            li.appendChild(priorityBadge); // 插入徽章
+            li.appendChild(span);
+            li.appendChild(actionsDiv); // 插入操作组
+
+            taskList.appendChild(li);
+        });
+
+        pendingCountEl.textContent = pendingCount;
+        completedCountEl.textContent = completedCount;
+    }
+</script>
+</body>
+</html>
